@@ -1,1 +1,119 @@
 
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>بغداد RP</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17251d;color:white;font-family:Arial;text-align:center}
+header{background:#123d2b;padding:14px;font-size:23px;font-weight:bold}
+#info{display:flex;justify-content:space-around;padding:12px;background:#234b36}
+canvas{display:block;width:100%;height:auto;touch-action:none;background:#8aab65}
+#controls{padding:12px;display:grid;grid-template-columns:repeat(3,75px);justify-content:center;gap:8px}
+button{border:0;border-radius:12px;padding:13px;background:#d49b35;color:#171717;font-size:17px;font-weight:bold}
+.action{background:#26784a;color:white}
+#message{padding:12px;color:#ffe29b;min-height:42px}
+</style>
+</head>
+<body>
+<header>🇮🇶 بغداد RP</header>
+<div id="info">
+<span>💰 <b id="money">1000</b></span>
+<span>🥚 <b id="eggs">0</b></span>
+<span>🏠 بيتك</span>
+</div>
+<canvas id="game" width="600" height="800"></canvas>
+<div id="message">أهلاً بك في بغداد! تحرك واستكشف مدينتك.</div>
+<div id="controls">
+<button onclick="move(0,-25)">⬆️</button>
+<button onclick="act()">🥚 جمع</button>
+<button onclick="sell()">💰 بيع</button>
+<button onclick="move(-25,0)">⬅️</button>
+<button onclick="move(0,25)">⬇️</button>
+<button onclick="move(25,0)">➡️</button>
+</div>
+<button class="action" onclick="home()">🏠 الذهاب إلى البيت</button>
+<button class="action" onclick="buy()">🐔 شراء دجاجة (200)</button>
+<script>
+const c=document.getElementById("game");
+const ctx=c.getContext("2d");
+let x=300,y=400,money=1000,eggs=0,chickens=0;
+let eggPlaces=[{x:120,y:220},{x:460,y:260},{x:180,y:570},{x:480,y:650}];
+function draw(){
+ctx.clearRect(0,0,600,800);
+ctx.fillStyle="#83a85d";ctx.fillRect(0,0,600,800);
+ctx.fillStyle="#777";ctx.fillRect(0,340,600,120);
+ctx.fillRect(260,0,90,800);
+ctx.strokeStyle="#eee";ctx.setLineDash([20,20]);
+ctx.beginPath();ctx.moveTo(0,400);ctx.lineTo(600,400);
+ctx.moveTo(305,0);ctx.lineTo(305,800);ctx.stroke();
+ctx.setLineDash([]);
+function house(a,b){
+ctx.fillStyle="#e5c49b";ctx.fillRect(a,b,100,85);
+ctx.fillStyle="#963f30";ctx.beginPath();
+ctx.moveTo(a-10,b);ctx.lineTo(a+50,b-45);ctx.lineTo(a+110,b);ctx.fill();
+ctx.fillStyle="#543c27";ctx.fillRect(a+38,b+38,25,47);
+}
+house(30,60);house(420,70);house(35,650);house(430,660);
+ctx.fillStyle="#fff";
+eggPlaces.forEach(p=>{
+ctx.beginPath();ctx.ellipse(p.x,p.y,9,13,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#dba63a";ctx.fillRect(p.x-3,p.y-3,6,3);
+ctx.fillStyle="#fff";
+});
+ctx.fillStyle="#fff";
+ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#2354aa";ctx.fillRect(x-13,y+8,26,18);
+ctx.fillStyle="#111";ctx.fillRect(x-10,y+24,7,9);ctx.fillRect(x+4,y+24,7,9);
+ctx.fillStyle="#fff";ctx.font="18px Arial";ctx.fillText("أنت",x-15,y-25);
+ctx.font="24px Arial";ctx.fillText("🐔".repeat(Math.min(chickens,5)),20,780);
+}
+function update(){
+document.getElementById("money").textContent=money;
+document.getElementById("eggs").textContent=eggs;
+draw();
+}
+function move(dx,dy){
+x=Math.max(20,Math.min(580,x+dx));
+y=Math.max(20,Math.min(780,y+dy));
+update();
+}
+function say(t){document.getElementById("message").textContent=t}
+function act(){
+let p=eggPlaces.findIndex(p=>Math.hypot(x-p.x,y-p.y)<65);
+if(p>=0){
+eggs++;eggPlaces.splice(p,1);
+say("جمعت بيضة بنجاح! 🥚");
+}else say("اقترب من مكان البيض حتى تجمعه.");
+update();
+}
+function sell(){
+if(eggs>0){
+money+=eggs*50;eggs=0;
+say("بعت البيض وربحت "+(eggs+0)*50+" دينار؟");
+}else say("ما عندك بيض للبيع!");
+update();
+}
+function buy(){
+if(money>=200){
+money-=200;chickens++;
+say("اشتريت دجاجة جديدة! 🐔");
+}else say("فلوسك ما تكفي!");
+update();
+}
+function home(){
+x=80;y=100;update();say("وصلت إلى بيتك! 🏠");
+}
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowUp")move(0,-20);
+if(e.key==="ArrowDown")move(0,20);
+if(e.key==="ArrowLeft")move(-20,0);
+if(e.key==="ArrowRight")move(20,0);
+});
+update();
+</script>
+</body>
+</html>
