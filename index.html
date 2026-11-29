@@ -1,1 +1,78 @@
 
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>بغداد RP</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:#fff;font-family:Tahoma,Arial;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;right:10px;display:flex;gap:7px;flex-wrap:wrap}
+.pill{background:#101820dd;border:1px solid #ffffff44;border-radius:11px;padding:9px 11px;font-size:13px}
+#menu{position:absolute;top:12px;left:10px;display:flex;gap:6px;pointer-events:auto}
+button{border:1px solid #ffffff55;background:#162b3bea;color:white;padding:10px 12px;border-radius:10px;font-weight:bold}
+#joy{position:absolute;bottom:25px;left:22px;width:128px;height:128px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;pointer-events:auto}
+#knob{position:absolute;width:54px;height:54px;left:35px;top:35px;border-radius:50%;background:#e8f2ffcc;border:2px solid white}
+#hint{position:absolute;bottom:10px;right:10px;font-size:11px;background:#0009;padding:7px 9px;border-radius:8px}
+#panel{display:none;position:absolute;inset:8% 4%;background:#101820f5;border:1px solid #ffffff55;border-radius:17px;padding:15px;overflow:auto;pointer-events:auto}
+#panel h2{margin:4px 0 12px}#close{float:left}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 5px;border-bottom:1px solid #ffffff22;font-size:13px}
+.item small{display:block;color:#b9c8d5;margin-top:5px}.green{color:#7be0a1}
+#toast{position:absolute;top:75px;left:50%;transform:translateX(-50%);background:#101820ee;padding:10px 14px;border-radius:10px;display:none;font-size:13px}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;background:#ffffffaa;border-radius:50%}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="hud">
+<div class="top"><div class="pill">بغداد RP 🇮🇶</div><div class="pill" id="money">100,000 د.ع</div><div class="pill" id="jobName">بدون وظيفة</div></div>
+<div id="menu"><button onclick="openPanel('jobs')">الوظائف</button><button onclick="openPanel('cars')">المعرض</button><button onclick="openPanel('help')">مساعدة</button></div>
+<div id="joy"><div id="knob"></div></div><div id="hint">العصا للحركة واسحب يمين الشاشة لتدوير النظر</div><div id="cross"></div><div id="toast"></div>
+<div id="panel"><button id="close" onclick="closePanel()">إغلاق ✕</button><div id="panelBody"></div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9db8c7);scene.fog=new THREE.Fog(0x9db8c7,35,150);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe5f3ff,0x665544,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2);sun.position.set(-20,35,15);scene.add(sun);
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+function box(x,y,z,w,h,d,c){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(c));m.position.set(x,y,z);scene.add(m);return m}
+let floor=new THREE.Mesh(new THREE.PlaneGeometry(220,220),material(0x9b927b));floor.rotation.x=-Math.PI/2;scene.add(floor);
+box(0,.025,0,8,.05,180,0x34383a);
+for(let z=-85;z<90;z+=10)box(0,.06,z,.12,.02,4,0xe5d9a6);
+for(let side of [-1,1]){box(side*5,.08,0,2,.16,180,0x77766d);for(let z=-80;z<90;z+=12){let h=7+Math.random()*7,w=5+Math.random()*3;box(side*(9+w/2),h/2,z,w,h,8,[0xc8b69a,0xb9ad9b,0xd1c6ae][Math.floor(Math.random()*3)]);box(side*(9+w/2),h+.12,z,w+.1,.22,8.1,0x8c4935)}}
+function car(x,z,c){box(x,.65,z,2,1.1,4,c);box(x,1.35,z-.2,1.65,.65,2,0x9ab1bd);for(let dx of [-.8,.8])for(let dz of [-1.25,1.25]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.2,12),material(0x17191a));w.rotation.z=Math.PI/2;w.position.set(x+dx,.38,z+dz);scene.add(w)}}
+car(-2.1,-6,0xc9c9c4);car(2.1,15,0x315b83);car(-2.1,29,0x8b3430);
+let yaw=0,pitch=0,player={x:0,z:8},moveX=0,moveY=0,drag=false,lastX=0,lastY=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const joy=document.getElementById('joy'),knob=document.getElementById('knob');let joyId=null;
+joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
+function joyMove(e){let r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}moveX=dx/max;moveY=dy/max;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;moveX=moveY=0;knob.style.transform='translate(0,0)'}}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.36){drag=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag){let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=clamp(pitch-dy*.003,-1.1,1.1)}});
+renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);
+addEventListener('keydown',e=>{if(e.key==='w'||e.key==='ArrowUp')moveY=-1;if(e.key==='s'||e.key==='ArrowDown')moveY=1;if(e.key==='a'||e.key==='ArrowLeft')moveX=-1;if(e.key==='d'||e.key==='ArrowRight')moveX=1});
+addEventListener('keyup',e=>{if(['w','s','ArrowUp','ArrowDown'].includes(e.key))moveY=0;if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))moveX=0});
+let balance=Number(localStorage.getItem('baghdad_money'));if(!Number.isFinite(balance)){balance=100000;localStorage.setItem('baghdad_money',balance)}
+let currentJob=localStorage.getItem('baghdad_job')||'';
+const fmt=n=>Math.round(n).toLocaleString('en-US')+' د.ع';
+function refresh(){document.getElementById('money').textContent=fmt(balance);document.getElementById('jobName').textContent=currentJob||'بدون وظيفة'}refresh();
+const jobs=[['سائق تكسي','نقل الركاب'],['سائق ستوته','نقل الركاب داخل المدينة'],['سائق شاحنة','توصيل البضائع'],['مربي الدجاج والطيور','تربية الطيور وبيع البيض'],['عامل نظافة','تنظيف الشوارع'],['عامل بناء','أعمال البناء'],['شرطي مرور','تنظيم المرور'],['عامل توصيل طلبات','توصيل الطلبات']];
+const vehicles=[['سايبا 2011',500000],['سايبا 2026',1000000],['دراجة إيرانية',100000],['دراجة بيجي',150000],['سايبا العراقية',400000],['هيونداي إلنترا 2015',600000],['دراجة البيجي 9 ظروف',200000],['ستوته دايون',1500000],['ستوته جمرة',1000000],['حمام زاجل',5000],['حمام أحمر',3000],['حمام أرفلي',7000],['حمام التار',4000],['دجاجة بلدية',2000],['ديك عادي',3000],['دجاجة بياضة',3500],['صوص',500]];
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>t.style.display='none',2300)}
+window.openPanel=type=>{let p=document.getElementById('panel'),b=document.getElementById('panelBody');p.style.display='block';if(type==='jobs')b.innerHTML='<h2>وظائف بغداد RP</h2>'+jobs.map((j,i)=>'<div class="item"><div><b>'+j[0]+'</b><small>'+j[1]+'</small></div><button onclick="chooseJob('+i+')">'+(currentJob===j[0]?'وظيفتك':'استلام')+'</button></div>').join('');else if(type==='cars')b.innerHTML='<h2>معرض بغداد RP</h2>'+vehicles.map((v,i)=>'<div class="item"><div><b>'+v[0]+'</b><small class="green">'+fmt(v[1])+'</small></div><button onclick="buyVehicle('+i+')">شراء</button></div>').join('');else b.innerHTML='<h2>مساعدة</h2><p>منظور شخص أول فقط. استخدم عصا التحكم أسفل اليسار للحركة واسحب يمين الشاشة لتدوير الكاميرا.</p><p>هذه نسخة محلية تجريبية؛ الرصيد والوظيفة محفوظان على هذا الجهاز فقط، ولا يوجد خادم أونلاين حالياً.</p>'};
+window.closePanel=()=>document.getElementById('panel').style.display='none';
+window.chooseJob=i=>{currentJob=jobs[i][0];localStorage.setItem('baghdad_job',currentJob);refresh();toast('تم اختيار وظيفة '+currentJob);openPanel('jobs')};
+window.buyVehicle=i=>{let v=vehicles[i];if(balance<v[1])return toast('رصيدك لا يكفي');balance-=v[1];localStorage.setItem('baghdad_money',balance);refresh();toast('تم الشراء تجريبياً: '+v[0])};
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(document.getElementById('panel').style.display!=='block'){let f=-moveY,r=moveX,l=Math.hypot(f,r);if(l>1){f/=l;r/=l}player.x+=(Math.cos(yaw)*r+Math.sin(yaw)*f)*4*dt;player.z+=(-Math.cos(yaw)*f+Math.sin(yaw)*r)*4*dt;player.x=clamp(player.x,-3.2,3.2);player.z=clamp(player.z,-85,85)}camera.position.set(player.x,1.7,player.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
